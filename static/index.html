@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlacierSentry — Cryospheric Calving Telemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Full-Bleed WebGL 3D Topographic Glacier Terrain -->
+    <canvas id="terrainCanvas"></canvas>
+    <div class="atmosphere-overlay"></div>
+
+    <!-- Top Command Bar -->
+    <header class="top-bar glass">
+      <div class="brand">
+        <div class="brand-emblem">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l8 16H4L12 3z"/>
+            <path d="M8.5 14.5L12 10l3.5 4.5" stroke="#22c55e"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">GlacierSentry</span>
+          <span class="brand-divider">/</span>
+          <span class="brand-sub">Cryospheric Telemetry</span>
+        </div>
+      </div>
+
+      <div class="top-pills">
+        <div class="pill-group">
+          <span class="pill-dot green"></span>
+          <label class="sr-only" for="sectorSelect">Glacier Sector</label>
+          <select id="sectorSelect" class="pill-select"></select>
+          <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+
+        <div class="pill-group" id="devicesPill">
+          <span class="pill-dot pulse-green" id="devicesDot"></span>
+          <span class="pill-label">Sensors:</span>
+          <strong id="devicesCount" class="mono-num">4 Active / 5 Total</strong>
+        </div>
+
+        <div class="pill-group">
+          <span class="pill-label">System Mode:</span>
+          <select id="systemModeSelect" class="pill-select compact">
+            <option value="Auto">Auto</option>
+            <option value="Manual">Manual</option>
+            <option value="Simulation">Simulation</option>
+          </select>
+          <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btnModelLab" title="AI Model Benchmarks & Confusion Matrix">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/>
+          </svg>
+          <span>Model Lab</span>
+        </button>
+        <button class="icon-btn" id="btnBatchModal" title="Batch CSV Risk Prediction">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/>
+          </svg>
+          <span>Batch CSV</span>
+        </button>
+        <button class="icon-btn bell-btn" id="btnAlertsDrawer" title="Incident Alert Log">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="badge-count" id="alertBadge">2</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Left Floating Vertical Tool Rail -->
+    <aside class="left-rail glass">
+      <button class="rail-btn active" id="railThermal" title="Toggle Thermal Fracture Layer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+        </svg>
+      </button>
+      <button class="rail-btn active" id="railWireframe" title="Toggle Topographic Contours">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+        </svg>
+      </button>
+      <button class="rail-btn" id="railXai" title="Inspect Risk Attribution (XAI)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+      </button>
+      <button class="rail-btn" id="railForecast" title="7-Day Calving Trajectory">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </button>
+      <button class="rail-btn" id="railResetCam" title="Reset Camera View">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+      </button>
+    </aside>
+
+    <!-- Floating HUD Callout Overlays -->
+    <div class="terrain-hud">
+      <!-- Top-Center Anomaly Callout -->
+      <div class="hud-callout glass" id="hudTopBanner">
+        <span class="callout-dot" id="hudBannerDot"></span>
+        <span id="hudBannerSector" class="callout-sector">Jakobshavn Isbræ</span>
+        <span class="callout-sep">·</span>
+        <span id="hudBannerMsg" class="callout-msg">Calving Stress Index 100.0%</span>
+      </div>
+
+      <!-- Left Sensor Beacon Node -->
+      <div class="hud-left-cluster">
+        <div class="beacon-ring">
+          <div class="beacon-core">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="2.5"/>
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+            </svg>
+          </div>
+        </div>
+        <button class="hud-pill-btn glass" id="btnViewActions">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>View Actions</span>
+        </button>
+      </div>
+
+      <!-- Right Calving Front Target Node -->
+      <div class="hud-right-cluster">
+        <div class="target-actions-col">
+          <button class="hud-pill-btn glass" id="btnMarkPriority">
+            <span class="pill-mini-dot amber"></span> Mark as Priority
+          </button>
+          <button class="hud-pill-btn glass" id="btnIsolateSector">
+            <span class="pill-mini-dot slate"></span> Isolate Sector
+          </button>
+        </div>
+
+        <div class="target-reticle" id="targetReticle">
+          <div class="reticle-pulse"></div>
+          <div class="reticle-inner">
+            <span class="reticle-prob mono-num" id="reticleProb">100%</span>
+            <span class="reticle-label" id="reticleRisk">HIGH</span>
+          </div>
+        </div>
+
+        <div class="target-actions-col">
+          <button class="hud-pill-btn glass danger-pill" id="btnSeismicPulse">
+            <span class="pill-mini-dot red"></span> Seismic Pulse
+          </button>
+          <button class="hud-pill-btn glass" id="btnIssueAlert">
+            <span class="pill-mini-dot orange"></span> Issue Alert
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom-Center Sensor Node Dock -->
+      <div class="sensor-dock glass" id="sensorDock"></div>
+    </div>
+
+    <!-- Bottom Two-Column Glassmorphic Telemetry & Control Deck -->
+    <section class="bottom-deck">
+      <!-- Left Panel: GlacierSentry -->
+      <div class="deck-panel glass left-deck">
+        <div class="deck-header">
+          <div class="deck-title-group">
+            <h2>GlacierSentry</h2>
+            <span class="deck-subtitle" id="activeRegionLabel">Ilulissat, Greenland</span>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab active" data-lefttab="stations">Telemetry</button>
+            <button class="sub-tab" data-lefttab="xai">XAI Drivers</button>
+            <button class="sub-tab" data-lefttab="forecast">7-Day Sim</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Station Telemetry & KPIs -->
+        <div class="left-tab-pane active" id="pane-stations">
+          <div class="station-grid" id="stationGrid"></div>
+
+          <div class="kpi-row">
+            <div class="kpi-tile">
+              <div class="kpi-icon-box threat" id="threatIconBox">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+              <div class="kpi-content">
+                <div class="kpi-label">Threat Level</div>
+                <div class="kpi-main">
+                  <span class="risk-badge" id="mainRiskLabel">High</span>
+                  <span class="risk-prob mono-num" id="mainRiskProb">100.0%</span>
+                </div>
+                <div class="kpi-foot" id="volumeEstimate">Est. Volume: 175,543 m³</div>
+              </div>
+            </div>
+
+            <div class="kpi-tile">
+              <div class="kpi-icon-box ready">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <polyline points="9 12 11 14 15 10"/>
+                </svg>
+              </div>
+              <div class="kpi-content">
+                <div class="kpi-label">Mitigation Status</div>
+                <div class="kpi-main">
+                  <span class="status-badge" id="systemStatusLabel">Ready</span>
+                </div>
+                <div class="kpi-foot" id="tsunamiHazard">Tsunami Hazard: ELEVATED</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Explainable AI Drivers -->
+        <div class="left-tab-pane" id="pane-xai">
+          <div class="xai-list" id="xaiList"></div>
+        </div>
+
+        <!-- Tab 3: 7-Day Forecast Simulator -->
+        <div class="left-tab-pane" id="pane-forecast">
+          <div class="forecast-controls">
+            <select id="forecastScenario" class="pill-select compact">
+              <option value="current_trend">Current Trend (+0.35°C/day)</option>
+              <option value="heatwave_surge">Heatwave Surge (+1.45°C/day)</option>
+              <option value="arctic_storm">Arctic Storm (Pressure Drop)</option>
+              <option value="cooling_stabilization">Cooling Stabilization</option>
+            </select>
+            <span class="ttc-badge mono-num" id="ttcBadge">Critical in 0 days</span>
+          </div>
+          <div class="forecast-bars" id="forecastBars"></div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Simulation & Sensor Control -->
+      <div class="deck-panel glass right-deck">
+        <div class="deck-header">
+          <div class="deck-title-group">
+            <h2>Simulation &amp; Sensor Control</h2>
+            <span class="deck-subtitle" id="weatherSyncInfo">Real-Time ML Inference Active</span>
+          </div>
+          <div class="weather-bar">
+            <input type="text" id="weatherCityInput" class="weather-input" placeholder="City (optional)" />
+            <div class="sub-tabs">
+              <button class="sub-tab active" data-ctrl="cryo">Cryosphere</button>
+              <button class="sub-tab" data-ctrl="atmo">Atmo / Ocean</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-body">
+          <!-- 6 Tactical Action Tiles with Crisp SVG Icons -->
+          <div class="tactical-grid">
+            <button class="tac-btn active" id="tacAutoMonitor">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+              <span>Auto Monitor</span>
+            </button>
+            <button class="tac-btn" id="tacSeismicBurst">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="2 12 6 12 9 4 15 20 18 12 22 12"/>
+              </svg>
+              <span>Seismic Burst</span>
+            </button>
+            <button class="tac-btn active" id="tacThermalSweep">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/>
+              </svg>
+              <span>Thermal Layer</span>
+            </button>
+            <button class="tac-btn" id="tacForecastSim">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <span>7-Day Sim</span>
+            </button>
+            <button class="tac-btn" id="tacLiveWeather">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+              </svg>
+              <span>Live Weather</span>
+            </button>
+            <button class="tac-btn" id="tacExportReport">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Export Brief</span>
+            </button>
+          </div>
+
+          <!-- Hairline Parameter Sliders -->
+          <div class="sliders-panel" id="slidersPanel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide-Over Incident Alerts Drawer -->
+    <aside class="drawer glass hidden" id="alertsDrawer">
+      <div class="modal-head">
+        <h3>Incident &amp; Seismic Event Log</h3>
+        <div class="modal-head-actions">
+          <button class="mini-btn" id="btnAckAll">Acknowledge All</button>
+          <button class="close-btn" data-close="alertsDrawer">✕</button>
+        </div>
+      </div>
+      <div class="events-list" id="eventsList"></div>
+    </aside>
+
+    <!-- AI Actions & Mitigations Modal -->
+    <div class="modal-backdrop hidden" id="actionsModal">
+      <div class="modal-card glass">
+        <div class="modal-head">
+          <h3>Operational Mitigations &amp; Cryospheric Stress</h3>
+          <button class="close-btn" data-close="actionsModal">✕</button>
+        </div>
+        <div class="modal-body" id="actionsModalBody"></div>
+      </div>
+    </div>
+
+    <!-- Model Benchmark Lab Modal -->
+    <div class="modal-backdrop hidden" id="modelModal">
+      <div class="modal-card glass wide">
+        <div class="modal-head">
+          <h3>Multi-Model Benchmark &amp; Diagnostics</h3>
+          <button class="close-btn" data-close="modelModal">✕</button>
+        </div>
+        <div class="modal-body" id="modelModalBody"></div>
+      </div>
+    </div>
+
+    <!-- Batch CSV Prediction Modal -->
+    <div class="modal-backdrop hidden" id="batchModal">
+      <div class="modal-card glass wide">
+        <div class="modal-head">
+          <h3>Batch CSV Sensor Log Prediction</h3>
+          <button class="close-btn" data-close="batchModal">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="muted">Upload a CSV containing the 10 sensor columns (e.g. <code>glacier_data.csv</code>) to classify all rows simultaneously.</p>
+          <div class="batch-upload-row">
+            <input type="file" id="batchFileInput" accept=".csv" />
+            <button class="hud-pill-btn glass" id="btnRunBatch">Run Batch Inference</button>
+            <button class="hud-pill-btn glass hidden" id="btnDownloadBatch">Download Annotated CSV</button>
+          </div>
+          <div id="batchResultsArea"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast glass hidden" id="toastBox"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
